@@ -1,0 +1,31 @@
+name: export
+
+# Chạy tay (Actions -> export -> Run workflow): tải HachimiMT-60-zh-vi, xuất encoder.onnx, decoder.onnx, tok.tsv, golden.txt rồi commit vào nhánh main.
+on:
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: Repo model trên HuggingFace
+        default: ngocdang83/HachimiMT-60-zh-vi
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install "transformers<5" onnx onnxruntime sentencepiece huggingface_hub protobuf
+      - run: |
+          python -c "from huggingface_hub import snapshot_download; snapshot_download('${{ inputs.repo }}', local_dir='src', allow_patterns=['config.json','vocab.json','source.spm','target.spm','model.safetensors','generation_config.json'])"
+          python export_marian.py src out
+      - run: |
+          cp out/tok.tsv out/encoder.onnx out/decoder.onnx out/golden.txt .
+          git config user.name github-actions && git config user.email actions@github.com
+          git add tok.tsv encoder.onnx decoder.onnx golden.txt
+          git commit -m "Xuất model ONNX" && git push
