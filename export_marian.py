@@ -10,7 +10,7 @@ from transformers import MarianMTModel
 src, out, *samples = sys.argv[1:]
 samples = samples or ["你好，欢迎来到青云镇。", "魔能挂坠", "林动握紧拳头，眼中闪过一丝寒芒。", "这把剑是用千年寒铁打造的。", "再见"]
 os.makedirs(out, exist_ok=True)
-m = MarianMTModel.from_pretrained(src).eval().float().requires_grad_(False)
+m = MarianMTModel.from_pretrained(src).eval().float()
 cfg = m.config
 
 # ---- tok.tsv: piece<TAB>id<TAB>điểm (điểm lấy từ source.spm, trống nếu piece không có trong đó)
@@ -28,12 +28,14 @@ with open(f"{out}/tok.tsv", "w", encoding="utf-8") as f:
         f.write(f"{p}\t{i}\t{'' if s is None or p.startswith('<') else s}\n")
 
 # ---- encoder, decoder: ids -> h; ids, h -> logits của token kế tiếp (không cache, như Moxhi)
-class Enc(torch.nn.Module):
-    def forward(self, ids): return m.model.encoder(input_ids=ids).last_hidden_state
+class Enc(torch.nn.Module): # m phải là module con, nếu không trọng số thành Constant chứ không phải initializer và không lượng tử hóa được
+    def __init__(s): super().__init__(); s.m = m
+    def forward(s, ids): return s.m.model.encoder(input_ids=ids).last_hidden_state
 class Dec(torch.nn.Module):
-    def forward(self, ids, h):
-        o = m.model.decoder(input_ids=ids, encoder_hidden_states=h).last_hidden_state[:, -1]
-        return m.lm_head(o) + m.final_logits_bias[0]
+    def __init__(s): super().__init__(); s.m = m
+    def forward(s, ids, h):
+        o = s.m.model.decoder(input_ids=ids, encoder_hidden_states=h).last_hidden_state[:, -1]
+        return s.m.lm_head(o) + s.m.final_logits_bias[0]
 ids = torch.tensor([[11, 12, 13, cfg.eos_token_id]]); h = Enc()(ids)
 kw = dict(opset_version=17, dynamo=False)
 torch.onnx.export(Enc(), (ids,), f"{out}/enc32.onnx", input_names=["ids"], output_names=["h"], dynamic_axes={"ids": {0: "b", 1: "l"}, "h": {0: "b", 1: "l"}}, **kw)
@@ -64,8 +66,8 @@ with open(f"{out}/golden.txt", "w", encoding="utf-8") as g:
             n = int(D.run(None, {"ids": [y], "h": hh})[0][0].argmax())
             if n == cfg.eos_token_id: break
             y.append(n)
-        f8 = "".join(inv[i] for i in y[1:]).replace("▁", " ").strip()
-        f32 = "".join(inv[i] for i in hf if i not in (cfg.pad_token_id, cfg.eos_token_id)).replace("▁", " ").strip()
+        f8 = "".join(inv.get(i, "?") for i in y[1:]).replace("▁", " ").strip()
+        f32 = "".join(inv.get(i, "?") for i in hf if i not in (cfg.pad_token_id, cfg.eos_token_id)).replace("▁", " ").strip()
         g.write(f"{t}\n  ids {'OK' if want == mine else 'KHÁC'} {want}\n  fp32 beam4: {f32}\n  int8 greedy: {f8}\n")
         print(f"{t}\n  fp32: {f32}\n  int8: {f8}")
 print("câu token khác SentencePiece:", bad, "/", len(samples))
