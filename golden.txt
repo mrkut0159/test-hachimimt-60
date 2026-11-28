@@ -1,0 +1,20 @@
+你好，欢迎来到青云镇。
+  ids OK [5639, 19101, 18937, 11505, 1907, 6350, 19797, 18962, 2]
+  fp32 beam4: Chào mừng, chào đón đến Thanh Vân Trấn.
+  int8 greedy: Chào, chào mừng đến với Thanh Vân Trấn.
+魔能挂坠
+  ids OK [18930, 19275, 19048, 20508, 20783, 2]
+  fp32 beam4: Ma năng treo hồng
+  int8 greedy: Ma năng treo mặt
+林动握紧拳头，眼中闪过一丝寒芒。
+  ids OK [13086, 19802, 19490, 4439, 18937, 16075, 19586, 19947, 18962, 2]
+  fp32 beam4: Lâm Động nắm chặt nắm tay, trong mắt lóe lên một tia hàn quang.
+  int8 greedy: Lâm Động nắm chặt nắm đấm, trong mắt lóe lên một tia hàn mang.
+这把剑是用千年寒铁打造的。
+  ids OK [1120, 18407, 16512, 3146, 19586, 19756, 8369, 18953, 18962, 2]
+  fp32 beam4: Thanh kiếm này được chế tạo từ hàn thiết ngàn năm.
+  int8 greedy: Thanh kiếm này được chế tạo từ hàn thiết ngàn năm.
+再见
+  ids OK [9240, 19149, 2]
+  fp32 beam4: Gặp lại
+  int8 greedy: Gặp lại
